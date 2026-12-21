@@ -51,6 +51,10 @@ jobs:
         run: node scripts/validate-verification-graph.mjs
       - name: Validate Phase 5 Codex agent adapter
         run: node scripts/validate-agent-adapter.mjs
+      - name: Validate delegation evidence and shared runtime isolation
+        run: |
+          node scripts/validate-delegation-metrics.mjs
+          node --test tools/codex-discord/test/codex-runner.test.mjs tools/codex-discord/test/shared-runtime.test.mjs
       - name: Validate Phase 6 development replay
         run: node scripts/validate-development-replay.mjs
       - name: Validate Phase 7 adaptive orchestration

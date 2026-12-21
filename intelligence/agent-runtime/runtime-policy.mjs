@@ -17,7 +17,7 @@ Use Java 25 and each repository's Gradle wrapper. Read the actual configured Min
 Tools establish facts and validate builds, tests, compatibility and release evidence. Reasoning cannot replace required Gradle, GameTest, client/server, impacted-consumer, or release checks. Do not repeat large suites without changes or a relevant unresolved failure. Distinguish introduced failures from pre-existing failures.
 Preserve Observer ownership, production rendering paths, semantic snapshot protocols, input/packet suppression, privacy and framebuffer-free behavior. Never disclose credentials, tokens, secrets, private prompts or unsent input through telemetry.
 Edits are not releases. Commit/push only when authorized; publish only with explicit authorization and verify publication by Modrinth read-back. A successful build is not publication evidence.
-Record only real runtime lifecycle/model/usage/delegation evidence. Planned waves, parallelism and model hints are not spawned agents or measured token usage. Never automatically replay a failed turn after work began.
+Record only real runtime lifecycle/model/usage/delegation evidence. This runner records confirmed spawns automatically. Do not duplicate them with a manual start. Report verified findings, acceptance and rework counts when available. Planned waves, parallelism and model hints are not spawned agents or measured token usage. Never automatically replay a failed turn after work began.
 Keep final responses concise: result, affected components, actual validation and material remaining risks.`;
 
 export function buildDeveloperInstructions({ plan = null, modelPolicy = null, activeWorkTask = null } = {}) {

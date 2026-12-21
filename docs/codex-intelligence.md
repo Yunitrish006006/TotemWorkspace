@@ -167,7 +167,7 @@ This is lazy/proactive incremental freshness rather than a background daemon.
 
 `intelligence/orchestration-plan.mjs` returns schema-v2 affected modules/features/components/contracts, read/write scopes, impacted consumers, dependency waves, parallelism/concurrent-write limits, validation, independent-review, risk/security/release constraints and token/context hints. Complexity scores are diagnostics; they do not mandate agent count.
 
-The shared `intelligence/agent-runtime/` layer owns runtime policy, model routing and prompt instructions. Flutter, Discord, Bridge and CLI own transport/presentation. Actual lifecycle, chosen model and token usage are displayed only when emitted by the runtime.
+The shared `intelligence/agent-runtime/` layer owns runtime policy, model routing and prompt instructions. Flutter, Discord, Bridge and CLI own transport/presentation. Actual lifecycle, chosen model and token usage are displayed only when emitted by the runtime. See the [local delegation metrics guide](token-efficiency.md#委派效益追蹤) for evidence coverage, timing and review outcomes.
 
 ```sh
 node scripts/totem-runtime.mjs capabilities

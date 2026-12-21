@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import path from "node:path";
+import { delegationTracker, notificationThread, saveRun } from "./delegation-metrics.mjs";
 import { buildDeveloperInstructions } from "./runtime-policy.mjs";
 import { boundedRuntimeContext, constrainedWriteRoots, executionWorkspace } from "./orchestration-context.mjs";
 import { acquireRuntimeWriteLease } from "./write-leases.mjs";
@@ -287,8 +288,9 @@ export class CodexRunner {
   #env;
   #defaultPlanning;
   #leaseDirectory;
+  #metricsDirectory;
 
-  constructor({ maxRuntimeMs, spawnImpl = spawn, probeRuntime = probeCodexRuntime, planImpl = workspacePlan, codexBin = "codex", env = process.env, leaseDirectory } = {}) {
+  constructor({ maxRuntimeMs, spawnImpl = spawn, probeRuntime = probeCodexRuntime, planImpl = workspacePlan, codexBin = "codex", env = process.env, leaseDirectory, metricsDirectory } = {}) {
     this.#maxRuntimeMs = maxRuntimeMs;
     this.#spawn = spawnImpl;
     this.#probeRuntime = probeRuntime;
@@ -297,6 +299,7 @@ export class CodexRunner {
     this.#env = env;
     this.#defaultPlanning = planImpl === workspacePlan;
     this.#leaseDirectory = leaseDirectory;
+    this.#metricsDirectory = metricsDirectory;
   }
 
   isRunning(key) {
@@ -676,6 +679,19 @@ export class CodexRunner {
       let turnId = null;
       let workStarted = false;
       let lastAgentMessage = "";
+      const delegations = delegationTracker();
+      const recordDelegations = () => {
+        try {
+          const run = delegations.snapshot();
+          if (!run) return null;
+          saveRun(run, this.#metricsDirectory);
+          return run.id;
+        } catch {
+          // Diagnostics must never change the turn outcome or leak local paths.
+          safeProgress({ method: "bridge/delegationMetricsUnavailable", params: {} });
+          return null;
+        }
+      };
       let actualModel = null;
       let usage = null;
       const outputImagePaths = new Set();
@@ -705,7 +721,8 @@ export class CodexRunner {
       };
       const notify = (method, params) => send({ method, params });
       const safeProgress = (event) => {
-        Promise.resolve(onProgress(event)).catch(() => {});
+        try { Promise.resolve(onProgress(event)).catch(() => {}); }
+        catch { /* Synchronous progress sinks are also best effort. */ }
       };
       const steeringUnavailable = (detail = "Codex completed before the steering message could be applied.") => (
         new Error(`Codex task is no longer accepting steering input: ${detail}`)
@@ -783,6 +800,8 @@ export class CodexRunner {
         clearTimeout(timer);
         this.#runs.delete(key);
         rejectPendingSteers();
+        const delegationRunId = recordDelegations();
+        if (delegationRunId) result.delegationRunId = delegationRunId;
         try {
           await terminateChild();
           if (leaseReleaseError) throw leaseReleaseError;
@@ -797,6 +816,7 @@ export class CodexRunner {
         settled = true;
         clearTimeout(timer);
         this.#runs.delete(key);
+        recordDelegations();
         rejectPendingSteers(steeringUnavailable(error instanceof Error ? error.message : String(error)));
         try { await terminateChild(); reject(leaseReleaseError ?? error); }
         catch (shutdownError) { reject(shutdownError); }
@@ -965,6 +985,12 @@ export class CodexRunner {
           return;
         }
         if (typeof message?.method === "string") {
+          if (settled) return;
+          delegations.observe(message, threadId);
+          const origin = notificationThread(message.params);
+          // A child turn may finish before its parent. Keep its usage, output,
+          // model and errors out of the coordinator and the surface callbacks.
+          if (threadId && origin && origin !== threadId) return;
           if (message.method === "thread/tokenUsage/updated") usage = message.params?.tokenUsage ?? usage;
           if (message.method === "thread/started" || message.method === "turn/started") {
             actualModel = message.params?.turn?.model ?? message.params?.thread?.model ?? actualModel;
