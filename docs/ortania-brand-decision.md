@@ -17,18 +17,27 @@ Ortania（奧塔尼亞）取代 Totem 作為系列母品牌。名稱為自創詞
 | TotemRemnant | Ortania Remnant |
 | TotemAutomata | Ortania Automata |
 | TotemAlchemy | Ortania Alchemy |
-| TotemVillagers | Ortania Villagers |
-| TotemObserver | Ortania Observer |
+| TotemVillagers | Ortania Civitas |
+| TotemObserver | Ortania Presence |
 | TotemLumen | Ortania Lumen |
 | TotemLocksmith | Ortania Locksmith |
-| TotemExcavation | Ortania Excavation |
+| TotemExcavation | Ortania Harvest |
 | TotemEnchanting | Ortania Enchanting |
 | TotemDiscordBridge | Ortania DiscordBridge |
-| TotemVanillaTweaks | Ortania VanillaTweaks |
+| TotemVanillaTweaks | Ortania Refinement |
 | MobMind JEPA | Ortania Bitaflux |
 | Totem Ecology | Ortania Bitaortus |
 
-Bitaflux 表達數位生命與認知流動；Bitaortus 表達數位世界創生與生命孕育。Bita 為 Bit 與 Vita 的自創融合，僅用於這兩個子品牌。其他既有子名稱保留。
+Bitaflux 表達數位生命與認知流動；Bitaortus 表達數位世界創生與生命孕育。Bita 為 Bit 與 Vita 的自創融合，僅用於這兩個子品牌。其餘未列為更名的既有子名稱保留。
+
+## 第二輪子品牌決策（2026-12-21）
+
+- Civitas：村民生產、交易、社會分工與文明發展。
+- Refinement：原版玩法與生活品質調整，避免沿用 VanillaTweaks 名稱。
+- Harvest：資源採集、範圍挖掘與農作物採收。
+- Presence：觀察與遠端遊玩方向；實際技術遷移可配合遠端遊玩功能成熟度。
+
+Bitaortus、Bitaflux、Civitas 分別代表自然、認知、文明，屬概念主軸而非程式依賴契約。四個新子名稱已獲使用者同意，撞名及商標查核尚未完成。
 
 ## 遷移界線
 
