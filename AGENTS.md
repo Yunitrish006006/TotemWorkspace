@@ -52,6 +52,8 @@ An `independentReviewRequired` constraint requires actual independent review evi
 
 Correctness comes first, total model tokens second and latency last. Reuse bounded context and compact findings. Prefer lightweight execution when sufficient; escalate reasoning for ambiguous shared API/protocol design, conflicting evidence, high-risk persistence/networking or non-local failures. Model hints are preferences; only runtime evidence establishes actual lifecycle, selected models, usage and validation outcomes.
 
+Follow the [delegation and budget guide](docs/token-efficiency.md) for task isolation, model and effort selection, escalation and adaptive checkpoints. Use the [validation ownership guide](docs/validation-ownership.md) to choose checks and reuse evidence. Preserve any stricter runtime limits and required independent review.
+
 ## Viewer and graph rules
 
 - Flutter Web/Wasm under `viewer_flutter/` is the only maintained viewer surface.
