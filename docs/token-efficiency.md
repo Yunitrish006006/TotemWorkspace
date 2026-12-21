@@ -45,3 +45,26 @@
 記錄任務、儲存庫、分支與 HEAD、相對路徑、已確認事項、驗證結果、剩餘風險與下一步。沿用現有任務紀錄時先核對版本、輸入與涵蓋範圍。過期紀錄只用於定位。不要保存完整對話、機密或私密輸入。
 
 同一份累計用量只計一次。模型偏好、排程和預估用量不能證明代理已啟動、實際採用的模型或實際費用。沿用[驗證分工與結果](validation-ownership.md)時保留必要檢查、核准、隔離與發布限制。不要為調整工作預算重啟服務、刪除工作階段或恢復暫停的發布。
+
+## 委派效益追蹤
+
+每次委派按實際證據記一次。共用 `CodexRunner` 會在主回合結束時，把確認建立的子代理存成一筆本機執行紀錄，每個代理一列。Bridge、Discord 和 `totem-runtime.mjs` 共用這條路徑。CLI 的 JSON 結果提供 `delegationRunId`。不經此執行器的原生 Codex 委派，由主代理在確認建立後用 `start` 記下觀察起點，收到結果時用 `finish` 記下終點。已有自動紀錄時只用 `review` 補驗收，避免重複計數。禁止為補數據讀取私人對話、推測費用或把模型偏好當成執行結果。
+
+從 TotemWorkspace 根目錄執行下列指令。範例數字僅示範格式，執行時請用實際觀察值，沒有證據的選項省略。
+
+```sh
+# 原生委派。start 會印出本機紀錄 ID
+node scripts/delegation-metrics.mjs start --kind review --model gpt-6.2-sol --effort medium
+node scripts/delegation-metrics.mjs finish ID --status completed --findings 2 --accepted 2 --rework 0
+
+# 共用執行器。先看序號，再補上驗收資料
+node scripts/delegation-metrics.mjs report ID
+node scripts/delegation-metrics.mjs review ID --agent 1 --kind review --findings 2 --accepted 1 --rework 1
+node scripts/delegation-metrics.mjs report
+```
+
+- `kind` 可選 review、implementation、test、research 或 other。`finish` 的狀態可選 completed、failed 或 interrupted。有明確運行證據時可加 `--actual-model`、`--actual-effort`、`--input`、`--cached`、`--output`、`--tools` 與 `--wait-ms`。
+- 起迄時間是本機觀察時刻（Unix 毫秒）。`durationMs` 含傳遞延遲。共用執行器用首次可歸屬事件和首次終止通知，主回合結束時若仍未見終止通知則保留 unconfirmed。工具次數只計子代理實際上報且有唯一 ID 的工具項目。同一主回合的等待工具取已觀察的重疊區間聯集，記一次 `waitMs`，不分攤給每隻代理。這些數字都不能直接換算為節省時間。
+- `usageScope` 區分 threadTotal（執行緒累計快照）、turn（回合）、last（最近一次）與 manual（人工登記）。只保留最近的累計快照，不把 last 累加。快取輸入已包含在輸入內。缺值為 null，有證據的零才填 0。報表列出確認實際模型和完整用量的覆蓋數，不跨範圍推算總成本。
+- 驗收時，`findings` 記去重後的有效發現，`accepted` 記採納數，`rework` 記要求代理重做的輪次。補登更新原列。採納率只納入同時有兩個計數的列，分母為零時不給比率。相同類型並且驗收標準相同的任務才適合互相比較。
+- 資料只存在 Git 忽略的 `.totem-index/delegations/`。使用隨機 ID，不寫入原始執行緒 ID、提示、工具參數或回覆。將紀錄 ID 和審查處置放在當次本機驗證摘要即可。不啟動服務、不上傳紀錄。沒有本機寫入權限時保留限制，繼續原任務並說明缺少哪些證據。

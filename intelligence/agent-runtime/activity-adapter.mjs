@@ -50,7 +50,7 @@ export function normalizeAppServerEvent(event) {
       for (const agentId of item.receiverThreadIds ?? []) {
         if (typeof agentId !== 'string' || !agentId) continue;
         events.push({ type: 'agent.spawned', agentId,
-          ...(typeof item.model === 'string' ? { model: item.model } : {}),
+          ...(typeof item.model === 'string' ? { requestedModel: item.model } : {}),
           summary: 'Runtime confirmed delegated thread creation' });
       }
     }

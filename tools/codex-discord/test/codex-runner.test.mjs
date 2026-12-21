@@ -592,3 +592,67 @@ test("quota failure on resumed turn never replays the task in a fresh thread", a
   await assert.rejects(runner.execute({ key: "no-replay", workspace: "/srv/nexus", prompt: "Fix", resumeSessionId: "saved" }), /Usage limit/);
   assert.equal(started, 0);
 });
+
+test('a child completion or failure cannot settle the parent, overwrite its usage, or expose child output', async () => {
+  const child = new FakeAppServer((request, respond, notify) => {
+    const ok = result => respond({ id: request.id, result });
+    if (request.method === 'initialize') ok({});
+    if (request.method === 'thread/start') ok({ thread: { id: 'root', model: 'coordinator' } });
+    if (request.method !== 'turn/start') return;
+    ok({ turn: { id: 't' } });
+    const send = (method, threadId, params) => notify({ method, params: { threadId, ...params } });
+    send('thread/tokenUsage/updated', 'root', { tokenUsage: { total: { inputTokens: 12 } } });
+    send('item/completed', 'root', { item: { type: 'collabAgentToolCall', tool: 'spawnAgent',
+      receiverThreadIds: ['private-child'], status: 'completed', model: 'requested' } });
+    send('turn/started', 'private-child', { turn: { id: 'child-turn', model: 'observed' } });
+    send('thread/tokenUsage/updated', 'private-child', { tokenUsage: { total: { inputTokens: 30 } } });
+    send('item/completed', 'private-child', { item: { type: 'agentMessage', text: 'private-output' } });
+    send('turn/completed', 'private-child', { turn: { status: 'failed', error: { message: 'private-error' } } });
+    send('turn/completed', 'root', { turn: { status: 'completed', items: [{ type: 'agentMessage', text: 'Parent done' }] } });
+  });
+  const metricsDirectory = path.join(leaseDirectory, 'metrics');
+  const runner = new CodexRunner({ leaseDirectory, metricsDirectory, probeRuntime: fakeRuntime,
+    planImpl: () => ({ assignments: [] }), maxRuntimeMs: 5000, spawnImpl: () => child });
+  const progress = [];
+  const result = await runner.execute({ key: 'telemetry', workspace: leaseDirectory, prompt: 'Check',
+    readOnly: true, onProgress: e => progress.push(e) });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.message, 'Parent done');
+  assert.equal(result.model, 'coordinator');
+  assert.equal(result.usage.total.inputTokens, 12);
+  assert.doesNotMatch(JSON.stringify(progress), /private-output|private-error/);
+  const data = fs.readFileSync(path.join(metricsDirectory, result.delegationRunId + '.json'), 'utf8');
+  assert.doesNotMatch(data, /private-/);
+  const [agent] = JSON.parse(data).agents;
+  assert.equal(agent.inputTokens, 30);
+  assert.equal(agent.actualModel, 'observed');
+  assert.equal(agent.status, 'failed');
+});
+
+test('metrics storage and synchronous progress failures do not block cleanup', { timeout: 5000 }, async () => {
+  const child = new FakeAppServer((request, respond, notify) => {
+    if (request.method === 'initialize') respond({ id: request.id, result: {} });
+    if (request.method === 'thread/start') respond({ id: request.id, result: { thread: { id: 'root' } } });
+    if (request.method !== 'turn/start') return;
+    respond({ id: request.id, result: { turn: { id: 't' } } });
+    notify({ method: 'item/completed', params: { threadId: 'root', item: { type: 'collabAgentToolCall',
+      tool: 'spawnAgent', receiverThreadIds: ['child'], status: 'completed' } } });
+    notify({ method: 'turn/completed', params: { threadId: 'root', turn: { status: 'completed' } } });
+  });
+  const metricsDirectory = path.join(leaseDirectory, 'not-a-directory');
+  fs.writeFileSync(metricsDirectory, '');
+  const runner = new CodexRunner({ leaseDirectory, metricsDirectory, spawnImpl: () => child,
+    probeRuntime: fakeRuntime, planImpl: () => ({ assignments: [] }) });
+  let failedSink = false;
+  const result = await runner.execute({ key: 'progress', workspace: leaseDirectory, prompt: 'Check', readOnly: true,
+    onProgress(event) {
+      if (event.method === 'bridge/delegationMetricsUnavailable') {
+        failedSink = true;
+        throw new Error('progress unavailable');
+      }
+    } });
+  assert.equal(failedSink, true);
+  assert.equal(result.exitCode, 0);
+  assert.equal(child.killed, true);
+  assert.equal(runner.isRunning('progress'), false);
+});
